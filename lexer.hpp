@@ -49,6 +49,8 @@ enum class TokenType
   char_lit,
   amp,
   print,
+  cast_,
+  comma,
 };
 
 int prec(TokenType type)
@@ -82,6 +84,10 @@ int prec(TokenType type)
 std::string toStr(TokenType type)
 {
   switch (type) {
+    case TokenType::comma:
+      return "`,`";
+    case TokenType::cast_:
+      return "cast";
     case TokenType::exit:
       return "exit";
     case TokenType::openParen:
@@ -204,8 +210,9 @@ struct charLit
 
 struct binExpr; // binary expression eg. 1 (+) 2
 struct unExpr; // unary expression eg. (-)3
+struct castExpr; // cast(int, x) therefore x becomes an integer
 
-using Expr = std::variant<intLit, identLit, binExpr*, unExpr*, boolLit, floatLit, charLit>; // alias
+using Expr = std::variant<intLit, identLit, binExpr*, unExpr*, boolLit, floatLit, charLit, castExpr*>; // alias
 
 //https://eli.thegreenplace.net/2012/08/02/parsing-expressions-by-precedence-climbing
 // this is for PRECEDENCE CLIMBING
@@ -224,6 +231,12 @@ struct deref
 };
 
 
+struct castExpr
+{
+  token tok;
+  typeInfo type;
+  Expr value;
+};
 
 struct binExpr
 {
@@ -335,6 +348,10 @@ for (unsigned int index = 0; index < length; index++) {
     {
       TokenVector.push_back({TokenType::print, std::nullopt, tokenline, tokenchr});
     }
+    else if (currentToken == "cast") //cast function
+    {
+      TokenVector.push_back({TokenType::cast_, std::nullopt, tokenline, tokenchr});
+    }
     else if (currentToken == "false") //exit keyword
     {
       TokenVector.push_back({TokenType::bool_lit, currentToken, tokenline, tokenchr});
@@ -406,6 +423,8 @@ for (unsigned int index = 0; index < length; index++) {
     TokenVector.push_back({TokenType::openBrace, std::nullopt, line, chr++});
   } else if (c == '}') {
     TokenVector.push_back({TokenType::closeBrace, std::nullopt, line, chr++});
+  }  else if (c == ',') {
+    TokenVector.push_back({TokenType::comma, std::nullopt, line, chr++});
   } else if (c == ')') {
     TokenVector.push_back({TokenType::closeParen, std::nullopt, line, chr++});
   } else if (c == '\'') {

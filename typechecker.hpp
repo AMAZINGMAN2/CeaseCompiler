@@ -31,6 +31,7 @@ std::vector<std::unordered_map<std::string, type>> typeScope(1);
 type checkExpr(const identLit& node);
 type checkExpr(const unExpr *node);
 type checkExpr(const binExpr& node);
+type checkExpr(const castExpr *node);
 type checkExpr(const binExpr *node);
 type checkExpr(const Expr& expr);
 void checkStmt(const block* node);
@@ -149,6 +150,20 @@ type checkExpr(const Expr& expr)
 {
   return std::visit([](const auto& node){return checkExpr(node);}, expr);
 }
+
+
+type checkExpr(const castExpr *node)
+{
+  type from = checkExpr(node->value);
+  type to{tokenToType(node->type.base), node->type.depth};
+  auto num = [](const type& t){return t.depth == 0 && t.base != dataType::bool_;}; // casting bools is forbidden
+  if(!num(from) || !num(to))
+  {
+    typeError(node->tok, "Cannot cast " + toStr(from) + " to " +toStr(to));
+  }
+  return to;
+}
+
 
 void checkStmt(const block* node);
 

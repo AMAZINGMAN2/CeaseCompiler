@@ -14,6 +14,7 @@ struct Cell
 {Value val;};
 std::vector<std::unordered_map<std::string, std::shared_ptr<Cell>>> scope(1); // a vector of hashmaps that contain the variables
 
+Value eval(const Expr& node);
 
 
 
@@ -27,6 +28,9 @@ Value eval(const charLit& node)
 {
   return node.value.value.value()[0];
 }
+
+
+
 
 
 Value eval(const intLit& node)
@@ -61,6 +65,33 @@ Value eval(const binExpr& node);
 Value eval(const binExpr* node);
 Value eval(const unExpr& node);
 Value eval(const unExpr* node);
+
+
+
+Value eval(const castExpr* node)
+{
+  Value val = eval(node->value);
+  return std::visit([&](auto x) -> Value{
+      using T = std::decay_t<decltype(x)>;
+      if constexpr (std::is_same_v<T, int> ||  std::is_same_v<T, double> || std::is_same_v<T, char>)
+      {
+      switch (node->type.base) {
+      case TokenType::int_:
+      return static_cast<int>(x);
+      case TokenType::float_:
+      return static_cast<float>(x);
+      case TokenType::char_:
+      return static_cast<char>(x);
+      default:break;
+      }
+      }
+      std::cerr << filename << ": error: invalid cast\n";
+      exit(EXIT_FAILURE);
+      
+
+
+      },val);
+}
 
 // takes care of the Expr variant by splitting its evals to the correct function
 Value eval(const Expr& node)
@@ -202,7 +233,7 @@ void generator(const exitstmt& node)
 void generator(const printstmt& node)
 {
   std::visit([](const auto& v){
-      using T = std::decay_t<decltype(v)>;
+      using T = std::decay_t<decltype(v)>; // decay so that arrays turn into pointers etc etc.
       if constexpr(std::is_same_v<T,bool>)
       printf("%s\n", v ? "true" : "false");
       else if constexpr(std::is_same_v<T,std::shared_ptr<Cell>>)

@@ -1,7 +1,22 @@
-bool n = false;
+float f = cast(float, 7);
+int i = cast(int, 3.9);
+char c = cast(char, 65);
+print(f);
+print(i);
+print(c);
+
+
 int v = 9;
-int* m = &v;
+float b = cast(float, v);
+print(b);
+
+bool n = false;
+int p = 9;
+int* m = &p;
 print(3);
+
+print(cast(int, 7.00));
+
 exit(0);
 
 

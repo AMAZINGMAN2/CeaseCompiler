@@ -1,6 +1,7 @@
 #pragma once
 #include "lexer.hpp"
 #include <cstdlib>
+#include <typeinfo>
 void expected(std::string str);
 Expr parseExpr(int minPrec = 0);
 statement parseStatement();
@@ -17,6 +18,7 @@ Program parse(std::string file) // the main parse function looping over all the 
     return program;
 }
 assignstmt parseAssign();
+typeInfo parseType();
 block* parseBlock();
 exitstmt parseExit();
 printstmt parsePrint();
@@ -121,6 +123,15 @@ Expr computeAtom()
     expect(TokenType::closeParen);
     return result;
   }
+  else if (value.type == TokenType::cast_)
+  {
+    expect(TokenType::openParen);
+    typeInfo typ = parseType();
+    expect(TokenType::comma);
+    Expr result = parseExpr();
+    expect(TokenType::closeParen);
+    return new castExpr{value, typ, result};
+  }
   else if(value.type == TokenType::minus || value.type == TokenType::star || value.type == TokenType::amp)
   {
     return new unExpr{value, computeAtom()};
@@ -164,31 +175,24 @@ printstmt parsePrint()
   return printstmt{value};
 }
 
-
+typeInfo parseType() // makes sure the first argument is a type
+{
+  if(i >= TokenVector.size() || !isTypeToken(TokenVector.at(i).type))
+    expected("type");
+  typeInfo typ{TokenVector.at(i++).type, 0};
+  while(i<TokenVector.size() && TokenVector.at(i).type == TokenType::star)
+  {
+    i++;
+    typ.depth++;
+  }
+  return typ;
+}
 
 
 
 letstmt parseLet()
 {
-
-  if(i < TokenVector.size() && !isTypeToken(TokenVector.at(i).type))
-  {
-    expected("type");
-  }
-  typeInfo type{TokenVector.at(i++).type, 0 }; // initialise depth as 0
-  while(i < TokenVector.size() && TokenVector.at(i).type == TokenType::star)
-  {
-    type.depth++; i++; //if type* increase depth and go to next token/char
-  }
-  // if(TokenVector.at(i).type != TokenType::int_ && TokenVector.at(i).type != TokenType::float_ && TokenVector.at(i).type != TokenType::char_ && TokenVector.at(i).type != TokenType::bool_)
-  // {
-  //   expected("initializer");
-  // }
-  // i++;
-  // token name = expect(TokenType::ident_lit);
-  // expect(TokenType::eq);
-  // auto value = parseExpr();
-  // TokenType type = TokenVector.at(i++).type;
+  typeInfo type = parseType();
   token name = expect(TokenType::ident_lit);
   expect(TokenType::eq);
   return letstmt{type, name, parseExpr()};
