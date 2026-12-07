@@ -7,6 +7,7 @@
 #include <iostream>
 #include <new>
 #include <optional>
+#include <pthread.h>
 #include <string>
 #include <variant>
 #include <vector>
@@ -51,6 +52,11 @@ enum class TokenType
   print,
   cast_,
   comma,
+  break_,
+  continue_,
+  return_,
+  void_,
+  null_,
 };
 
 int prec(TokenType type)
@@ -84,6 +90,16 @@ int prec(TokenType type)
 std::string toStr(TokenType type)
 {
   switch (type) {
+    case TokenType::null_:
+      return "null";
+    case TokenType::void_:
+      return "void";
+    case TokenType::return_:
+      return "return";
+    case TokenType::continue_:
+      return "continue";
+    case TokenType::break_:
+      return "break";
     case TokenType::comma:
       return "`,`";
     case TokenType::cast_:
@@ -208,14 +224,52 @@ struct charLit
   token value;
 };
 
+struct nullLit{
+  token value;
+};
+
+
 struct binExpr; // binary expression eg. 1 (+) 2
+struct callExpr; // calling an expr eg fun(a, b)
 struct unExpr; // unary expression eg. (-)3
 struct castExpr; // cast(int, x) therefore x becomes an integer
 
-using Expr = std::variant<intLit, identLit, binExpr*, unExpr*, boolLit, floatLit, charLit, castExpr*>; // alias
+using Expr = std::variant<intLit, identLit, binExpr*, nullLit, unExpr*, boolLit, floatLit, charLit, castExpr*, callExpr*>; // alias
 
 //https://eli.thegreenplace.net/2012/08/02/parsing-expressions-by-precedence-climbing
 // this is for PRECEDENCE CLIMBING
+
+
+struct returnstmt 
+{
+  token name;
+  std::optional<Expr> value;
+};
+
+
+struct param
+{
+  typeInfo type;
+  token name;
+};
+
+struct block;
+
+struct funDecl
+{
+  typeInfo ret;
+  token name;
+  std::vector<param> params;
+  block* body;
+};
+
+
+
+struct callExpr
+{
+  token name;
+  std::vector<Expr> args;
+};
 
 
 struct unExpr
@@ -249,7 +303,7 @@ struct letstmt
 {
   typeInfo type;
   token name;
-  Expr value;
+  std::optional<Expr> value;
 };
 
 struct exitstmt
@@ -267,10 +321,16 @@ struct printstmt
 struct assignstmt
 {
   token name;
+  Expr target;
   Expr value;
 };
 
-struct block;
+struct exprstmt // for statments starting with expressions
+{
+  Expr value;
+};
+
+
 
 
 struct ifbranch
@@ -300,8 +360,17 @@ struct forstmt
   block* body;
 };
 
+struct breakstmt{
+  token name;
+};
+
+struct continuestmt{
+  token name;
+};
+
 // add all possible statement here
-using statement = std::variant<letstmt, exitstmt, block*, assignstmt, ifstmt, whilestmt, forstmt, deref, printstmt>;
+using statement = std::variant<letstmt, exitstmt, block*, assignstmt, ifstmt, whilestmt, forstmt, printstmt,breakstmt, continuestmt, exprstmt, returnstmt, funDecl*>;
+
 
 struct Program{ // a program is a list of statements.
   std::vector<statement> statements;
@@ -378,6 +447,16 @@ for (unsigned int index = 0; index < length; index++) {
       TokenVector.push_back({TokenType::char_, std::nullopt, tokenline, tokenchr});
     else if (currentToken == "for")
       TokenVector.push_back({TokenType::for_, std::nullopt, tokenline, tokenchr});
+    else if (currentToken == "break")
+      TokenVector.push_back({TokenType::break_, std::nullopt, tokenline, tokenchr});
+    else if (currentToken == "return")
+      TokenVector.push_back({TokenType::return_, std::nullopt, tokenline, tokenchr});
+    else if (currentToken == "void")
+      TokenVector.push_back({TokenType::void_, std::nullopt, tokenline, tokenchr});
+    else if (currentToken == "null")
+      TokenVector.push_back({TokenType::null_, std::nullopt, tokenline, tokenchr});
+    else if (currentToken == "continue")
+      TokenVector.push_back({TokenType::continue_, std::nullopt, tokenline, tokenchr});
     else { // add IF for any characters that cannot be accepted in indentifiers. or any exceptions
       TokenVector.push_back({TokenType::ident_lit, currentToken, tokenline, tokenchr});
     }

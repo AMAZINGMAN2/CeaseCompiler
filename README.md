@@ -88,7 +88,7 @@ cease main.cz
 * [x] if/else/elseif/for/while
 * [x] types instead of let
 * [x] pointers and adresses
-* [ ] other functions like cast etc
+* [x] other functions like cast etc
 * [ ] use LLVM IR
 
 

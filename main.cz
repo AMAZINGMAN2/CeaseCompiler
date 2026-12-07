@@ -1,18 +1,54 @@
-float f = cast(float, 7);
-int i = cast(int, 3.9);
-char c = cast(char, 65);
-print(f);
-print(i);
-print(c);
+int x = 10;
+int* p = &x;
+int* n = null;
+int** pp = null;
+
+print(n == null);     // true
+print(null == n);     // true
+print(p == null);     // false
+print(p != null);     // true
+print(n != p);        // true  (pointer vs pointer still works)
+
+n = &x;
+print(n == null);     // false
+n = null;
+print(n == null);     // true
+
+int* f(int* q) { return q; }
+print(f(null) == null);   // true  (null as an argument)
+print(f(p) == null);      // false
+
+int* g() { return null; } // null as a return value
+print(g() == null);       // true
+
+
+int factorial(int n)
+{
+  if (n <= 1)
+  {
+    return 1;
+  } 
+  return n * factorial(n - 1); 
+}
+{
+print(factorial(5));
+exit(0);
+
+float fl = cast(float, 7);
+int iv = cast(int, 3.9);
+char ch = cast(char, 65);
+print(fl);
+print(iv);
+print(ch);
 
 
 int v = 9;
-float b = cast(float, v);
-print(b);
+float fb = cast(float, v);
+print(fb);
 
-bool n = false;
-int p = 9;
-int* m = &p;
+bool flag = false;
+int num = 9;
+int* m = &num;
 print(3);
 
 print(cast(int, 7.00));
@@ -21,12 +57,12 @@ exit(0);
 
 
 {
-int x = 10;
-int* p = &x;
-int** pp = &p;
+int x2 = 10;
+int* p2 = &x2;
+int** pp2 = &p2;
 
-*p = 25;
-**pp = *p + 17; // 25 + 17 = 42
+*p2 = 25;
+**pp2 = *p2 + 17; // 25 + 17 = 42
 
 int y = 0;
 {
@@ -34,38 +70,39 @@ int y = 0;
     *inner = 5;
 }
 
-if (p == &x) {
+if (p2 == &x2) {
     print(3.2);
     exit(0);
-    //exit(**pp + y); // 42 + 5 = 47
+    //exit(**pp2 + y); // 42 + 5 = 47
 }
 
 
 
-//exit(x)
+//exit(x2)
 y = 4;
 {
-  bool x = false; // false is 0, true is 1
-  exit(x); // returns 0
+  bool bx = false; // false is 0, true is 1
+  exit(bx); // returns 0
 }
-int f = 7;
-if (f < 5) {
+int f2 = 7;
+if (f2 < 5) {
   exit(1);
 } 
 else {
-  exit(f);
+  exit(f2);
 }
-int c = 0;
-while (c < 5) {
-  c = c + 1;
+int cnt = 0;
+while (cnt < 5) {
+  cnt = cnt + 1;
 }
-exit(c);
-int b = 0; // a comment
-for(int i = 0; i <= 5; i = i + 1)
+exit(cnt);
+int sum = 0; // a comment
+for(int k = 0; k <= 5; k = k + 1)
 {
-  b = b + i;
+  sum = sum + k;
 }
-exit(b);
+exit(sum);
 
 
+}
 }

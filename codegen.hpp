@@ -9,10 +9,24 @@
 #include "lexer.hpp"
 #include "parser.hpp"
 struct Cell;
-using Value= std::variant<int, bool, double, char, std::shared_ptr<Cell>>; // default float is 64bit and therefore a double
+using Value= std::variant<int, bool, double, char, std::shared_ptr<Cell>, std::monostate>; // default float is 64bit and therefore a double
+using Frame = std::unordered_map<std::string,std::shared_ptr<Cell>>;                                                                                          
+std::unordered_map<std::string, const funDecl*> functions;
+
+Value retVal;
+
+
 struct Cell
 {Value val;};
 std::vector<std::unordered_map<std::string, std::shared_ptr<Cell>>> scope(1); // a vector of hashmaps that contain the variables
+
+enum class flow
+{
+  normal, break_, continue_, return_
+};
+
+
+flow generator(const block* node);
 
 Value eval(const Expr& node);
 
@@ -93,11 +107,41 @@ Value eval(const castExpr* node)
       },val);
 }
 
+Value eval(const callExpr* call)
+{
+  const funDecl* func = functions.at(call->name.value.value());
+  std::vector<Value>args;
+  for (auto& a : call->args)
+  {
+    args.push_back(eval(a));
+  }
+  std::vector<Frame> saved(scope.begin() + 1, scope.end());
+  scope.resize(1);
+  scope.push_back({});
+  for(size_t k = 0; k < args.size(); k++)
+  {
+    scope.back()[func->params[k].name.value.value()] = std::make_shared<Cell>(Cell{args[k]});
+  }
+
+  generator(func->body);
+  scope.resize(1);
+  scope.insert(scope.end(),saved.begin(), saved.end());
+  Value r = retVal;
+  retVal = std::monostate{};
+  return r;
+}
+
+Value eval(const nullLit& node)
+{
+  return std::shared_ptr<Cell>{};
+}
+
 // takes care of the Expr variant by splitting its evals to the correct function
 Value eval(const Expr& node)
 {
   return std::visit([](const auto& expr){return eval(expr);}, node);
 }
+
 
 
 Value eval(const unExpr& node)
@@ -219,7 +263,7 @@ std::shared_ptr<Cell> evalCell(const Expr& expr)
 
 
 
-void generator(const exitstmt& node)
+flow generator(const exitstmt& node)
 {
   Value value = eval(node.value);
   if (std::holds_alternative<int>(value))
@@ -227,10 +271,11 @@ void generator(const exitstmt& node)
     exit(std::get<int>(value));
   }
   exit(std::get<bool>(value));
+  return flow::normal;
 }
 
 
-void generator(const printstmt& node)
+flow generator(const printstmt& node)
 {
   std::visit([](const auto& v){
       using T = std::decay_t<decltype(v)>; // decay so that arrays turn into pointers etc etc.
@@ -245,86 +290,142 @@ void generator(const printstmt& node)
       else if constexpr (std::is_same_v<T,int>) 
       printf("%d\n",v);
       }, eval(node.value));
+  return flow::normal;
 }
 
-void generator(const letstmt& node)
+flow generator(const letstmt& node)
 {
-  scope.back()[node.name.value.value()] = std::make_shared<Cell>(Cell{eval(node.value)});
+  Value v = node.value ? eval(*node.value) : Value{0};
+  scope.back()[node.name.value.value()] = std::make_shared<Cell>(Cell{v});
+  return flow::normal;
 }
 
-void generator(const deref& node)
+// void generator(const deref& node)
+// {
+//   evalCell(node.target)->val = eval(node.value);
+// }
+
+// void generator(const assignstmt& node)
+// {
+//   for(auto i = scope.rbegin(); i != scope.rend(); i++)
+//   {
+//     auto j = i->find(node.name.value.value());
+//     if (j != i->end()) {
+//       j->second->val = eval(node.value); // returns the value of the variable
+//       return;
+//     }
+//   }
+//   std::cerr<<filename<<":"<<node.name.line<<":"<<node.name.chr<<" error: Undefined Variable '" << node.name.value.value()<<"'"<<std::endl;
+//   exit(EXIT_FAILURE);
+// }
+
+flow generator(const assignstmt& node)
 {
   evalCell(node.target)->val = eval(node.value);
+  return flow::normal;
 }
 
-void generator(const assignstmt& node)
+flow generator(const exprstmt& node)
 {
-  for(auto i = scope.rbegin(); i != scope.rend(); i++)
-  {
-    auto j = i->find(node.name.value.value());
-    if (j != i->end()) {
-      j->second->val = eval(node.value); // returns the value of the variable
-      return;
-    }
-  }
-  std::cerr<<filename<<":"<<node.name.line<<":"<<node.name.chr<<" error: Undefined Variable '" << node.name.value.value()<<"'"<<std::endl;
-  exit(EXIT_FAILURE);
+  eval(node.value);
+  return flow::normal;
+}
+
+flow generator(const breakstmt&)
+{return flow::break_;}
+
+
+flow generator(const continuestmt&)
+{return flow::continue_;}
+
+
+flow generator(const returnstmt& node)
+{
+  retVal= node.value ? eval(*node.value) : Value{std::monostate()};
+  return flow::return_;
+}
+
+flow generator(const funDecl*)
+{
+  return flow::normal;
 }
 
 
-void generator(const block* node);
 
-void generator(const ifstmt& node)
+flow generator(const ifstmt& node)
 {
   for(const auto& branch : node.branches)
   {
     if (evalBool(branch.cond))
     {
-      generator(branch.body);
-      return;
+      return generator(branch.body);
     }
   }
   if (node.elsebody != nullptr)
   {
-    generator(node.elsebody);
+    return generator(node.elsebody);
   }
+  return flow::normal;
 }
 
-void generator(const whilestmt& node)
+flow generator(const whilestmt& node)
 {
   while (evalBool(node.cond))
   {
-    generator(node.body);
+    flow f = generator(node.body);
+    if(f== flow::break_) break;
+    if(f== flow::return_) return f;
+    // continue continues
   }
+  return flow::normal;
 }
 
 
-void generator(const forstmt& node)
+flow generator(const forstmt& node)
 {
   scope.push_back({}); // extra scope making sure that the loop var doesnt leak
   generator(node.init);
   while (evalBool(node.cond))
   {
-    generator(node.body);
+    flow f = generator(node.body);
+    if(f== flow::break_) break;
+    if(f== flow::return_)
+    {
+      scope.pop_back();
+      return f;
+    }
     generator(node.update);
   }
   scope.pop_back();
+  return flow::normal;
 }
 
-void generator(const block* node)
+flow generator(const block* node)
 {
   scope.push_back({});
   for(const auto& statement : node->statements)
   {
-    std::visit([](auto& stmt){
-        generator(stmt);
-        },statement);
+    flow f = std::visit([](auto &st){return generator(st);},statement);
+    if (f != flow::normal)
+    {
+      scope.pop_back();
+      return f;
+    }
   }
   scope.pop_back();
+  return flow::normal;
 }
 
 void generator(const Program&  program)
 {
+  for(auto& statement : program.statements)
+  {
+    if(std::holds_alternative<funDecl*>(statement))
+    {
+      auto* f = std::get<funDecl*>(statement);
+      functions[f->name.value.value()] = f;
+    }
+  }
   for(const auto& statement : program.statements)
   {
     std::visit([](auto& stmt){

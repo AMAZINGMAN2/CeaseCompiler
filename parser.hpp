@@ -17,7 +17,10 @@ Program parse(std::string file) // the main parse function looping over all the 
     }
     return program;
 }
+
+funDecl* parseFunc();
 assignstmt parseAssign();
+statement parseExprOrAssign();
 typeInfo parseType();
 block* parseBlock();
 exitstmt parseExit();
@@ -34,9 +37,31 @@ Expr computeAtom();
 
 statement parseStatement()
 {
+
+  if (TokenVector.at(i).type == TokenType::return_)
+  {
+    token tok = expect(TokenType::return_);
+    std::optional<Expr> val;
+    if(TokenVector.at(i).type != TokenType::semi)
+      val = parseExpr();
+    expect(TokenType::semi);
+    return returnstmt{tok, val};
+  }
   if (TokenVector.at(i).type == TokenType::for_)
   {
     return parseFor();
+  }
+  if (TokenVector.at(i).type == TokenType::break_)
+  {
+    token name = expect(TokenType::break_);
+    expect(TokenType::semi);
+    return breakstmt{name};
+  }
+  if (TokenVector.at(i).type == TokenType::continue_)
+  {
+    token name = expect(TokenType::continue_);
+    expect(TokenType::semi);
+    return continuestmt{name};
   }
   if (TokenVector.at(i).type == TokenType::while_)
   {
@@ -62,27 +87,34 @@ statement parseStatement()
   {
     return parseBlock();
   }
-  else if (TokenVector.at(i).type == TokenType::ident_lit)
-  {
-    auto stmt = parseAssign();
-    expect(TokenType::semi);
-    return stmt;
-  }
+  // else if (TokenVector.at(i).type == TokenType::ident_lit)
+  // {
+  //   auto stmt = parseAssign();
+  //   expect(TokenType::semi);
+  //   return stmt;
+  // }
   else if(isTypeToken(TokenVector.at(i).type))
   {
+    size_t j = i+1;
+    while(j<TokenVector.size() && TokenVector.at(j).type == TokenType::star)
+      j++;
+    if(j+1<TokenVector.size() && TokenVector.at(j+1).type == TokenType::openParen)
+      return parseFunc();
     auto stmt = parseLet();
     expect(TokenType::semi);
     return stmt;
   }
-  else if (TokenVector.at(i).type == TokenType::star)
-  {
-    Expr target = computeAtom();
-    expect(TokenType::eq);
-    auto stmt = deref{target, parseExpr()};
-    expect(TokenType::semi);
-    return stmt;
-  }
-  expected("statement");
+  // else if (TokenVector.at(i).type == TokenType::star)
+  // {
+  //   Expr target = computeAtom();
+  //   expect(TokenType::eq);
+  //   auto stmt = deref{target, parseExpr()};
+  //   expect(TokenType::semi);
+  //   return stmt;
+  // }
+  auto stmt = parseExprOrAssign();
+  expect(TokenType::semi);
+  return stmt;
   exit(EXIT_FAILURE);
 }
 
@@ -99,6 +131,23 @@ Expr computeAtom()
   token value = TokenVector.at(i++);
   if(value.type == TokenType::ident_lit)
   {
+    if(i < TokenVector.size() && TokenVector.at(i).type == TokenType::openParen)
+    {
+      i++;
+      std::vector<Expr> args;
+      if(i < TokenVector.size() && TokenVector.at(i).type != TokenType::closeParen)
+      {
+        args.push_back(parseExpr());
+
+        while(i < TokenVector.size() && TokenVector.at(i).type == TokenType::comma)
+        {
+          i++;
+          args.push_back(parseExpr());
+        }
+      }
+      expect(TokenType::closeParen);
+      return new callExpr{value, args};
+    }
     return identLit{value};
   }
   else if(value.type == TokenType::int_lit)
@@ -108,6 +157,10 @@ Expr computeAtom()
   else if(value.type == TokenType::bool_lit)
   {
     return boolLit{value};
+  }
+  else if(value.type == TokenType::null_)
+  {
+    return nullLit{value};
   }
   else if(value.type == TokenType::float_lit)
   {
@@ -155,6 +208,28 @@ Expr parseExpr(int minPrec)
 }
 
 
+funDecl* parseFunc()
+{
+  typeInfo ret = parseType();
+  token name = expect(TokenType::ident_lit);
+  expect(TokenType::openParen);
+  std::vector<param> params;
+  if(TokenVector.at(i).type != TokenType::closeParen)
+  {
+    for(;;)
+    {
+      typeInfo typ = parseType();
+      params.push_back({typ, expect(TokenType::ident_lit)});
+      if(TokenVector.at(i).type != TokenType::comma)
+      {break;}
+      i++;
+    }
+  }
+  expect(TokenType::closeParen);
+  return new funDecl{ret, name, params, parseBlock()};
+}
+
+
 
 exitstmt parseExit()
 {
@@ -194,8 +269,14 @@ letstmt parseLet()
 {
   typeInfo type = parseType();
   token name = expect(TokenType::ident_lit);
-  expect(TokenType::eq);
-  return letstmt{type, name, parseExpr()};
+  std::optional<Expr> init;
+  if(i<TokenVector.size() && TokenVector.at(i).type == TokenType::eq)
+  {
+    i++;
+    init= parseExpr();
+  }
+  // expect(TokenType::eq);
+  return letstmt{type, name, init};
 }
 
 block* parseBlock()
@@ -263,15 +344,27 @@ forstmt parseFor(){
 
 assignstmt parseAssign()
 {
-  token name = expect(TokenType::ident_lit);
-  expect(TokenType::eq);
-  return assignstmt{name, parseExpr()};
+  Expr target = parseExpr();
+  token eq = expect(TokenType::eq);
+  // token name = expect(TokenType::ident_lit);
+  return assignstmt{eq, target, parseExpr()};
+}
+
+statement parseExprOrAssign()
+{
+  Expr target = parseExpr();
+  if(i<TokenVector.size() && TokenVector.at(i).type == TokenType::eq)
+  {
+    token eq = TokenVector.at(i++);
+    return assignstmt{eq, target, parseExpr()};
+  }
+  return exprstmt{target};
 }
 
 
 bool isTypeToken(TokenType type)
 {
-  return type == TokenType::int_ || type == TokenType::float_ || type == TokenType::bool_  || type == TokenType::char_;
+  return type == TokenType::int_ || type == TokenType::float_ || type == TokenType::bool_  || type == TokenType::char_ || type == TokenType::null_;
 }
 
 
