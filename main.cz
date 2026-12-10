@@ -1,13 +1,38 @@
+class Point { int x; int y; }
+
+int sum(Point p) { return p.x + p.y; }
+void move(Point* p, int dx) { p->x = p->x + dx; }
+Point make(int a, int b) { Point r; r.x = a; r.y = b; return r; }
+
+Point a;
+a.x = 3;
+a.y = 4;
+Point b = a;
+move(&a, 10);
+print(a.x);        // 13
+print(b.x);        // 3
+print(sum(a));     // 17
+Point* q = &a;
+print(q->y);       // 4
+Point c = make(5, 6);
+print(c.y);        // 6
+int* px = &a.x;
+*px = 99;
+print(a.x);        // 99
+print(10.0 / 4.0); // 2.500000
+exit(0);
+{
 int x = 10;
 int* p = &x;
 int* n = null;
 int** pp = null;
-
+print(cast(float, 7) + 1.5);
+//print(3/0); // returns division by zero error
 print(n == null);     // true
 print(null == n);     // true
 print(p == null);     // false
 print(p != null);     // true
-print(n != p);        // true  (pointer vs pointer still works)
+print(n != p);        // true pointer vs pointer still works
 
 n = &x;
 print(n == null);     // false
@@ -15,7 +40,7 @@ n = null;
 print(n == null);     // true
 
 int* f(int* q) { return q; }
-print(f(null) == null);   // true  (null as an argument)
+print(f(null) == null);   // true  null as an argument
 print(f(p) == null);      // false
 
 int* g() { return null; } // null as a return value
@@ -104,5 +129,6 @@ for(int k = 0; k <= 5; k = k + 1)
 exit(sum);
 
 
+}
 }
 }

@@ -10,19 +10,23 @@
 
 enum class dataType
 {
-  int_, float_, bool_, char_, void_, null_
+  int_, float_, bool_, char_, void_, null_, class_
 };
 
 
-
+int blockDepth = 0;
 
 struct type
 {
   dataType base;
   int depth;
-  bool operator==(const type& o) const {return base == o.base && depth == o.depth;}
+  std::string name = "";
+  bool operator==(const type& o) const {return base == o.base && depth == o.depth && o.name == name;}
   bool operator!=(const type& o) const {return !(*this == o);}
 };
+
+std::unordered_map<std::string, std::vector<std::pair<std::string,type>>> classes;
+bool isLvalue(const Expr& expr);
 
 struct funcSig { // function signature AKA return and parameter types
   type ret;
@@ -32,6 +36,7 @@ struct funcSig { // function signature AKA return and parameter types
 std::unordered_map<std::string,funcSig> funcs; // a hashmap of functions
 std::optional<type> curRet;
 
+type toType(const typeInfo& t);
 
 
 
@@ -45,6 +50,7 @@ std::vector<std::unordered_map<std::string, type>> typeScope(1);
 
 
 
+type checkExpr(const memberExpr *node);
 type checkExpr(const nullLit&);
 bool assignable(const type& to, const type& from);
 type checkExpr(const identLit& node);
@@ -90,12 +96,14 @@ type checkExpr(const unExpr&  node)
   }
   else if(node.op.type == TokenType::amp)
   {
-    if (!std::holds_alternative<identLit>(node.value) && !(std::holds_alternative<unExpr*>(node.value) && std::get<unExpr*>(node.value)->op.type == TokenType::star))
+    if (!isLvalue(node.value))
       {
       typeError(node.op,"Cannot take address of rvalue");
     }
     type inner = checkExpr(node.value);
-    return {inner.base, inner.depth + 1};
+    type r = inner; // making a copy
+    r.depth++;
+    return r;
   }
   else if(node.op.type == TokenType::star)
   {
@@ -104,7 +112,9 @@ type checkExpr(const unExpr&  node)
     {
       typeError(node.op ,"Cannot dereference non pointer \'" + toStr(inner.base) + "\'");
     }
-    return {inner.base, inner.depth - 1};
+    type r = inner; // making a copy
+    r.depth--;
+    return r;
   }
   typeError(node.op, "Unsupported unary operator");
   return {dataType::int_,0};
@@ -138,6 +148,10 @@ if (op == TokenType::eqEq || op == TokenType::notEq)
   if (left != right && !assignable(left, right) && ! assignable(right,left))
   {
     typeError(node.op, "Cannot compare" + toStr(left) + " and " + toStr(right));
+  }
+  if(left.base == dataType::class_ && left.depth == 0)
+  {
+    typeError(node.op, "Cannot compare class values");
   }
   return {dataType::bool_,0};
 }
@@ -189,8 +203,8 @@ type checkExpr(const Expr& expr)
 type checkExpr(const castExpr *node)
 {
   type from = checkExpr(node->value);
-  type to{tokenToType(node->type.base), node->type.depth};
-  auto num = [](const type& t){return t.depth == 0 && t.base != dataType::bool_;}; // casting bools is forbidden
+  type to = toType(node->type);
+  auto num = [](const type& t){return t.depth == 0 && (t.base == dataType::int_ || t.base == dataType::float_ || t.base == dataType::char_);}; // casting bools is forbidden
   if(!num(from) || !num(to))
   {
     typeError(node->tok, "Cannot cast " + toStr(from) + " to " +toStr(to));
@@ -199,7 +213,25 @@ type checkExpr(const castExpr *node)
 }
 
 
+type checkExpr(const memberExpr *node)
+{
+  type obj = checkExpr(node->object);
+  if(obj.base != dataType::class_ || obj.depth != 0)
+  {
+    typeError(node->field,"Member access on non-class type '" + toStr(obj) + "\'");
+  }
+  for(auto& [fname, ftype] : classes.at(obj.name))
+  {
+    if(fname == node->field.value.value())
+      return ftype;
+  }
+  typeError(node->field, "No field '" +node->field.value.value() + "' in " + obj.name);
+  return {dataType::int_, 0};
+}
+
+
 void checkStmt(const block* node);
+void checkStmt(const classDecl& node){}
 
 void checkStmt(const letstmt& node)
 {
@@ -207,7 +239,7 @@ void checkStmt(const letstmt& node)
   {
     typeError(node.name, "Cannot assign void type");
   }
-  type declared{tokenToType(node.type.base), node.type.depth};
+  type declared = toType(node.type);
   if(node.value && !assignable(declared, checkExpr(*node.value)))
   {
     typeError(node.name, "Type mismatch of \'"+ node.name.value.value()+"\'");
@@ -226,11 +258,15 @@ bool isLvalue(const Expr& expr)
   {
     return std::get<unExpr*>(expr)->op.type==TokenType::star;
   }
+  if (std::holds_alternative<memberExpr*>(expr))
+  {
+    return true;
+  }
   return false;
 }
 
 type toType(const typeInfo& t){
-  return {tokenToType(t.base), t.depth};
+  return {tokenToType(t.base), t.depth, t.name};
 }
 
 type checkExpr(const callExpr* c)
@@ -255,6 +291,10 @@ type checkExpr(const callExpr* c)
 
 void checkStmt(const funDecl* f)
 {
+  if (blockDepth > 0)
+  {
+    typeError(f->name, "Functions must be declared at top level");
+  }
   int savedLoop = loopDepth;
   loopDepth =0;
   curRet = toType(f->ret);
@@ -426,16 +466,39 @@ void checkStmt(const printstmt& node)
 
 void checkStmt(const block* node)
 {
+  blockDepth++;
   typeScope.push_back({}); // new scope
   for(auto &stmt : node->statements)
   {
     std::visit([](const auto& statement){checkStmt(statement);}, stmt);
   }
   typeScope.pop_back();
+  blockDepth--;
 }
 
 void typeCheck(const Program& program)
 {
+  for(auto &stmt : program.statements)
+  {
+    if(std::holds_alternative<classDecl>(stmt))
+    {
+      const classDecl& c = std::get<classDecl>(stmt);
+      std::vector<std::pair<std::string, type>> fields;
+      for (auto& f : c.fields)
+      {
+        type ft = toType(f.type);
+        if (ft.base == dataType::void_ && ft.depth ==0)
+          typeError(f.name, "Field cannot be void");
+        if (ft.base == dataType::class_ && ft.depth == 0 && ft.name == c.name.value.value())
+          typeError(f.name,"Class cannot contain itself. Use a pointer instead");
+        fields.push_back({f.name.value.value(), ft});
+      }
+      if (!classes.emplace(c.name.value.value(), fields). second) {
+        typeError(c.name,"Redefinition of class \'" + c.name.value.value() + "\'");
+      }
+    }
+  }
+  // loop after so functions can use class types
   for(auto &stmt : program.statements)
   {
     if(std::holds_alternative<funDecl*>(stmt))
@@ -478,6 +541,8 @@ void typeError(const token& tok, const std::string& str)
 dataType tokenToType(TokenType token)
 {
   switch (token) {
+    case TokenType::class_:
+      return dataType::class_;
     case TokenType::bool_:
       return dataType::bool_;
     case TokenType::float_:
@@ -496,6 +561,8 @@ dataType tokenToType(TokenType token)
 
 std::string toStr(dataType t)
 {
+
+
   switch (t) {
     case dataType::int_:
       return "int";
@@ -517,5 +584,5 @@ std::string toStr(dataType t)
 
 std::string toStr(type t)
 {
-  return toStr(t.base) + std::string(t.depth,'*');
+  return (t.base == dataType::class_?t.name: toStr(t.base)) + std::string(t.depth, '*');
 }

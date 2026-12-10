@@ -2,6 +2,8 @@
 #include "lexer.hpp"
 #include <cstdlib>
 #include <typeinfo>
+#include <unordered_set>
+#include <vector>
 void expected(std::string str);
 Expr parseExpr(int minPrec = 0);
 statement parseStatement();
@@ -18,6 +20,9 @@ Program parse(std::string file) // the main parse function looping over all the 
     return program;
 }
 
+classDecl parseClass();
+Expr parsePrimary();
+bool isTypeStart(size_t at);
 funDecl* parseFunc();
 assignstmt parseAssign();
 statement parseExprOrAssign();
@@ -50,6 +55,10 @@ statement parseStatement()
   if (TokenVector.at(i).type == TokenType::for_)
   {
     return parseFor();
+  }
+  if (TokenVector.at(i).type == TokenType::class_)
+  {
+    return parseClass();
   }
   if (TokenVector.at(i).type == TokenType::break_)
   {
@@ -93,7 +102,7 @@ statement parseStatement()
   //   expect(TokenType::semi);
   //   return stmt;
   // }
-  else if(isTypeToken(TokenVector.at(i).type))
+  else if(isTypeStart(i))
   {
     size_t j = i+1;
     while(j<TokenVector.size() && TokenVector.at(j).type == TokenType::star)
@@ -122,7 +131,7 @@ statement parseStatement()
 // PARSEING STATEMENTS
 // use guard clauses for readability
 
-Expr computeAtom()
+Expr parsePrimary()
 {
   if(i >= TokenVector.size())
   {
@@ -185,13 +194,47 @@ Expr computeAtom()
     expect(TokenType::closeParen);
     return new castExpr{value, typ, result};
   }
-  else if(value.type == TokenType::minus || value.type == TokenType::star || value.type == TokenType::amp)
-  {
-    return new unExpr{value, computeAtom()};
-  }
+  // else if(value.type == TokenType::minus || value.type == TokenType::star || value.type == TokenType::amp)
+  // {
+  //   return new unExpr{value, computeAtom()};
+  // }
   expected("expression");
   exit(EXIT_FAILURE);
 }
+
+
+Expr computeAtom()
+{
+  if(i<TokenVector.size())
+  {
+    TokenType t= TokenVector.at(i).type;
+    if(t == TokenType::minus || t == TokenType::star || t == TokenType::amp){
+      token op = TokenVector.at(i++);
+      return new unExpr{op, computeAtom()};
+    }
+  }
+  Expr e = parsePrimary();
+  while(i<TokenVector.size())
+  {
+    token t = TokenVector.at(i);
+    if (t.type == TokenType::dot)
+    {
+      i++;
+      e = new memberExpr{expect(TokenType::ident_lit), e};
+    }
+    else if (t.type == TokenType::arrow){
+      i++;
+      token star = t;
+      star.type = TokenType::star;
+      e = new memberExpr{expect(TokenType::ident_lit), Expr{new unExpr{star, e}}};
+    }
+    else{
+      break;
+    }
+  }
+  return e;
+}
+
 
 
 Expr parseExpr(int minPrec)
@@ -250,18 +293,72 @@ printstmt parsePrint()
   return printstmt{value};
 }
 
+std::unordered_set<std::string> classNames;
+
+
+bool isTypeStart(size_t at)
+{
+  if(at >= TokenVector.size())
+    return false;
+  TokenType t = TokenVector.at(at).type;
+  if(isTypeToken(t))
+    return true;
+  return t == TokenType::ident_lit&& classNames.count(TokenVector.at(at).value.value());
+}
+
+
 typeInfo parseType() // makes sure the first argument is a type
 {
-  if(i >= TokenVector.size() || !isTypeToken(TokenVector.at(i).type))
+  if(!isTypeStart(i))
     expected("type");
-  typeInfo typ{TokenVector.at(i++).type, 0};
-  while(i<TokenVector.size() && TokenVector.at(i).type == TokenType::star)
+  token t = TokenVector.at(i++);
+  typeInfo typ{t.type, 0};
+  if(TokenType::ident_lit == t.type)
+  {
+    typ.base = TokenType::class_;
+    typ.name = t.value.value();
+  }
+  while(i < TokenVector.size() && TokenVector.at(i).type == TokenType::star)
   {
     i++;
     typ.depth++;
   }
   return typ;
 }
+
+classDecl parseClass()
+{
+  expect(TokenType::class_);
+  token name = expect(TokenType::ident_lit);
+  classNames.insert(name.value.value());
+  expect(TokenType::openBrace);
+  std::vector<param> fields;
+  while(i < TokenVector.size() && TokenVector.at(i).type != TokenType::closeBrace)
+  {
+    typeInfo t = parseType();
+    token n = expect(TokenType::ident_lit);
+    expect(TokenType::semi);
+    fields.push_back({t,n});
+  }
+  expect(TokenType::closeBrace);
+  // no need for ; after the class
+  // expect(TokenType::semi);
+  return classDecl{name, fields};
+}
+
+
+// typeInfo parseType() // makes sure the first argument is a type
+// {
+//   if(i >= TokenVector.size() || !isTypeToken(TokenVector.at(i).type))
+//     expected("type");
+//   typeInfo typ{TokenVector.at(i++).type, 0};
+//   while(i<TokenVector.size() && TokenVector.at(i).type == TokenType::star)
+//   {
+//     i++;
+//     typ.depth++;
+//   }
+//   return typ;
+// }
 
 
 
@@ -364,7 +461,7 @@ statement parseExprOrAssign()
 
 bool isTypeToken(TokenType type)
 {
-  return type == TokenType::int_ || type == TokenType::float_ || type == TokenType::bool_  || type == TokenType::char_ || type == TokenType::null_;
+  return type == TokenType::int_ || type == TokenType::float_ || type == TokenType::bool_  || type == TokenType::char_ || type == TokenType::void_;
 }
 
 

@@ -16,7 +16,7 @@
 void expected(std::string str);
 enum class TokenType
 {
-  exit, //exit keywor, filenamed
+  exit, //exit keyword
   openParen, //open parenthesis `(`
   closeParen,//close parenthesis `)`
   int_lit, // integer literal e.g 2 or 5
@@ -48,7 +48,7 @@ enum class TokenType
   char_,
   float_lit,
   char_lit,
-  amp,
+  amp, // &
   print,
   cast_,
   comma,
@@ -57,6 +57,9 @@ enum class TokenType
   return_,
   void_,
   null_,
+  class_,
+  dot, 
+  arrow, // ->
 };
 
 int prec(TokenType type)
@@ -90,6 +93,12 @@ int prec(TokenType type)
 std::string toStr(TokenType type)
 {
   switch (type) {
+    case TokenType::arrow:
+      return "->";
+    case TokenType::dot:
+      return "`.`";
+    case TokenType::class_:
+      return "class";
     case TokenType::null_:
       return "null";
     case TokenType::void_:
@@ -190,9 +199,10 @@ struct typeInfo // for pointers and making sure that variables of types int* or 
 {
   TokenType base;
   int depth;
+  std::string name = ""; // for classes
   bool operator==(const typeInfo& o) const // overloading ==
   {
-    return base == o.base && depth == o.depth;
+    return base == o.base && depth == o.depth && name == o.name;
   } // returns const
   bool operator!=(const typeInfo& o) const{return !(*this == o);} // overloads !=
 };
@@ -233,12 +243,29 @@ struct binExpr; // binary expression eg. 1 (+) 2
 struct callExpr; // calling an expr eg fun(a, b)
 struct unExpr; // unary expression eg. (-)3
 struct castExpr; // cast(int, x) therefore x becomes an integer
+struct memberExpr;
 
-using Expr = std::variant<intLit, identLit, binExpr*, nullLit, unExpr*, boolLit, floatLit, charLit, castExpr*, callExpr*>; // alias
+using Expr = std::variant<intLit, identLit, binExpr*, nullLit, unExpr*, boolLit, floatLit, charLit, castExpr*, callExpr*, memberExpr*>; 
 
 //https://eli.thegreenplace.net/2012/08/02/parsing-expressions-by-precedence-climbing
 // this is for PRECEDENCE CLIMBING
 
+struct memberExpr{ // for object.field
+  token field;
+  Expr object;
+};
+
+struct param
+{
+  typeInfo type;
+  token name;
+};
+
+
+struct classDecl{
+  token name;
+  std::vector<param> fields;
+};
 
 struct returnstmt 
 {
@@ -247,11 +274,6 @@ struct returnstmt
 };
 
 
-struct param
-{
-  typeInfo type;
-  token name;
-};
 
 struct block;
 
@@ -369,7 +391,7 @@ struct continuestmt{
 };
 
 // add all possible statement here
-using statement = std::variant<letstmt, exitstmt, block*, assignstmt, ifstmt, whilestmt, forstmt, printstmt,breakstmt, continuestmt, exprstmt, returnstmt, funDecl*>;
+using statement = std::variant<letstmt, exitstmt, block*, assignstmt, ifstmt, whilestmt, forstmt, printstmt,breakstmt, continuestmt, exprstmt, returnstmt, funDecl*, classDecl>;
 
 
 struct Program{ // a program is a list of statements.
@@ -420,6 +442,10 @@ for (unsigned int index = 0; index < length; index++) {
     else if (currentToken == "cast") //cast function
     {
       TokenVector.push_back({TokenType::cast_, std::nullopt, tokenline, tokenchr});
+    }
+    else if (currentToken == "class") //cast function
+    {
+      TokenVector.push_back({TokenType::class_, std::nullopt, tokenline, tokenchr});
     }
     else if (currentToken == "false") //exit keyword
     {
@@ -490,10 +516,10 @@ for (unsigned int index = 0; index < length; index++) {
     TokenVector.push_back({TokenType::plus, std::nullopt, line, chr++});
   } else if (c == '&') {
     TokenVector.push_back({TokenType::amp, std::nullopt, line, chr++});
-  } else if (c == '-') {
-    TokenVector.push_back({TokenType::minus, std::nullopt, line, chr++});
   } else if (c == '/') {
     TokenVector.push_back({TokenType::fslash, std::nullopt, line, chr++});
+  } else if (c == '.') {
+    TokenVector.push_back({TokenType::dot, std::nullopt, line, chr++});
   } else if (c == '*') {
     TokenVector.push_back({TokenType::star, std::nullopt, line, chr++});
   } else if (c == ';') {
@@ -516,7 +542,6 @@ for (unsigned int index = 0; index < length; index++) {
     chr++;
     TokenVector.push_back({TokenType::char_lit,std::string(1, value), line, chr-3}); // create copy of value
   } 
-
   else if (c == '=') {
     if(index + 1 < length && fileContents[index+1] == '=')
     {
@@ -525,6 +550,17 @@ for (unsigned int index = 0; index < length; index++) {
     }
     else{
       TokenVector.push_back({TokenType::eq, std::nullopt, line, chr});
+      chr++;
+    }
+  } 
+  else if (c == '-') {
+    if(index + 1 < length && fileContents[index+1] == '>')
+    {
+      TokenVector.push_back({TokenType::arrow, std::nullopt, line, chr});
+        index++; chr+=2;
+    }
+    else{
+      TokenVector.push_back({TokenType::minus, std::nullopt, line, chr});
       chr++;
     }
   } 
