@@ -1,0 +1,10 @@
+// expect: true
+// expect: false
+// expect: true
+int x = 1;
+int* p = &x;
+int* f(int* q) { return q; }
+int* g() { return null; }
+print(f(null) == null);
+print(f(p) == null);
+print(g() == null);

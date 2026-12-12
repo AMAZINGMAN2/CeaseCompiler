@@ -1,0 +1,5 @@
+// expect-error: Cannot compare class values
+class P { int x; }
+P p;
+P q;
+print(p == q);

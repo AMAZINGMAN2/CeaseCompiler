@@ -1,0 +1,3 @@
+// expect-error: Redeclaration of 'a'
+int a = 1;
+int a = 2;

@@ -1,0 +1,2 @@
+// expect-error: Undefined function 'nope'
+nope(1);

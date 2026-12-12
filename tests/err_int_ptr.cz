@@ -1,0 +1,2 @@
+// expect-error: Type mismatch of 'p'
+int* p = 5;

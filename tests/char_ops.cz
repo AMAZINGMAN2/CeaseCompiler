@@ -1,0 +1,6 @@
+// expect: a
+// expect: true
+// expect: false
+print('a');
+print('a' < 'b');
+print('a' == 'b');

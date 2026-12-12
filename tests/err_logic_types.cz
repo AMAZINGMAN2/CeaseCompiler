@@ -1,0 +1,2 @@
+// expect-error: require bool operands
+print(1 && true);

@@ -135,6 +135,12 @@ type checkExpr(const binExpr& node)
   type left = checkExpr(node.left);
   type right = checkExpr(node.right);
   TokenType op = node.op.type;
+  if (op == TokenType::andAnd || op == TokenType::orOr)
+  {
+    if (left != type{dataType::bool_, 0} || right != type{dataType::bool_, 0})
+      typeError(node.op, "'&&' and '||' require bool operands, got " + toStr(left) + " and " + toStr(right));
+    return {dataType::bool_, 0};
+  }
 if (op == TokenType::plus || op == TokenType::minus || op == TokenType::star || op == TokenType::fslash)
 {
   if (left != right || left.depth != 0 || (left.base != dataType::int_ && left.base != dataType::float_))

@@ -1,0 +1,4 @@
+// expect-error: No field 'y'
+class P { int x; }
+P p;
+print(p.y);

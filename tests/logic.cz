@@ -1,0 +1,21 @@
+// expect: true
+// expect: false
+// expect: true
+// expect: false
+// expect: true
+// expect: true
+// expect: false
+// expect: true
+// expect: 99
+// expect: true
+int x = 5;
+bool noisy(bool v) { print(99); return v; }
+print(x > 1 && x < 10);
+print(x > 1 && x > 10);
+print(x < 1 || x == 5);
+print(false || false);
+print(x == 5 && x != 4);
+print(true || false && false);
+print(false && noisy(true));
+print(true || noisy(false));
+print(true && noisy(true));

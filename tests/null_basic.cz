@@ -1,0 +1,19 @@
+// expect: true
+// expect: true
+// expect: false
+// expect: true
+// expect: true
+// expect: false
+// expect: true
+int x = 10;
+int* p = &x;
+int* n = null;
+print(n == null);
+print(null == n);
+print(p == null);
+print(p != null);
+n = &x;
+print(n != null);
+n = null;
+print(n == &x);
+print(n == null);

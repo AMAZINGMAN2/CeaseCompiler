@@ -1,0 +1,2 @@
+// expect-error: Cannot assign void type
+void x = 1;

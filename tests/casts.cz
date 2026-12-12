@@ -1,0 +1,8 @@
+// expect: 7.000000
+// expect: 3
+// expect: A
+// expect: 65
+print(cast(float, 7));
+print(cast(int, 3.9));
+print(cast(char, 65));
+print(cast(int, 'A'));

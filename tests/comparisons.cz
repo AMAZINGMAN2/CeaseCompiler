@@ -1,0 +1,8 @@
+// expect: true
+// expect: false
+// expect: false
+// expect: true
+print(3 < 5);
+print(3 >= 5);
+print(true == false);
+print(5 != 4);

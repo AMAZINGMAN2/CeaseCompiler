@@ -1,0 +1,2 @@
+// expect-error: Return type mismatch
+int f() { return true; }

@@ -1,0 +1,25 @@
+// expect: 13
+// expect: 3
+// expect: 17
+// expect: 4
+// expect: 6
+// expect: 99
+class Point { int x; int y; }
+int sum(Point p) { return p.x + p.y; }
+void move(Point* p, int dx) { p->x = p->x + dx; }
+Point make(int a, int b) { Point r; r.x = a; r.y = b; return r; }
+Point a;
+a.x = 3;
+a.y = 4;
+Point b = a;
+move(&a, 10);
+print(a.x);
+print(b.x);
+print(sum(a));
+Point* q = &a;
+print(q->y);
+Point c = make(5, 6);
+print(c.y);
+int* px = &a.x;
+*px = 99;
+print(a.x);

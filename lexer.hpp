@@ -60,31 +60,31 @@ enum class TokenType
   class_,
   dot, 
   arrow, // ->
+  andAnd,
+  orOr,
 };
 
 int prec(TokenType type)
 {
   switch (type) {
-    case TokenType::plus:
-      return 2;
-    case TokenType::minus:
-      return 2;
-    case TokenType::fslash:
-      return 3;
-    case TokenType::star:
-      return 3;
-    case TokenType::greaterEq:
-      return 1;
-    case TokenType::smallerEq:
-      return 1;
-    case TokenType::greaterthan:
-      return 1;
-    case TokenType::smallerthan:
+    case TokenType::orOr:
+      return 0;
+    case TokenType::andAnd:
       return 1;
     case TokenType::eqEq:
-      return 0;
     case TokenType::notEq:
-      return 0;
+      return 2;
+    case TokenType::smallerthan:
+    case TokenType::greaterEq:
+    case TokenType::smallerEq:
+    case TokenType::greaterthan:
+      return 3;
+    case TokenType::plus:
+    case TokenType::minus:
+      return 4;
+    case TokenType::fslash:
+    case TokenType::star:
+      return 5;
     default:
       return -1;
   }
@@ -181,6 +181,10 @@ std::string toStr(TokenType type)
       return "`&`";
     case TokenType::print:
       return "print";
+    case TokenType::andAnd:
+      return "`&&`";
+    case TokenType::orOr:
+      return "`||`";
   }
 }
 // A GOOD EXAMPLE OF ABSTRACT SYNTAX TREES. although this implementation differs a little bit
@@ -514,9 +518,7 @@ for (unsigned int index = 0; index < length; index++) {
     TokenVector.push_back({TokenType::openParen, std::nullopt, line, chr++});
   } else if (c == '+') {
     TokenVector.push_back({TokenType::plus, std::nullopt, line, chr++});
-  } else if (c == '&') {
-    TokenVector.push_back({TokenType::amp, std::nullopt, line, chr++});
-  } else if (c == '/') {
+  }  else if (c == '/') {
     TokenVector.push_back({TokenType::fslash, std::nullopt, line, chr++});
   } else if (c == '.') {
     TokenVector.push_back({TokenType::dot, std::nullopt, line, chr++});
@@ -532,6 +534,7 @@ for (unsigned int index = 0; index < length; index++) {
     TokenVector.push_back({TokenType::comma, std::nullopt, line, chr++});
   } else if (c == ')') {
     TokenVector.push_back({TokenType::closeParen, std::nullopt, line, chr++});
+
   } else if (c == '\'') {
     chr++;
     index++;
@@ -585,6 +588,28 @@ for (unsigned int index = 0; index < length; index++) {
     else{
       TokenVector.push_back({TokenType::smallerthan, std::nullopt, line, chr});
       chr++;
+    }
+  } 
+  else if (c == '&') {
+    if(index + 1 < length && fileContents[index+1] == '&')
+    {
+      TokenVector.push_back({TokenType::andAnd, std::nullopt, line, chr});
+        index++; chr+=2;
+    }
+    else{
+      TokenVector.push_back({TokenType::amp, std::nullopt, line, chr});
+      chr++;
+    }
+  } 
+  else if (c == '|') {
+    if(index + 1 < length && fileContents[index+1] == '|')
+    {
+      TokenVector.push_back({TokenType::orOr, std::nullopt, line, chr});
+        index++; chr+=2;
+    }
+    else{
+      std::cerr<<line<<":"<<chr<<": error: Unexpected `|` did you mean `||`\n";
+      exit(EXIT_FAILURE);
     }
   } 
   else if (c == '>') {

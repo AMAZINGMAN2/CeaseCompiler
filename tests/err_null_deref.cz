@@ -1,0 +1,3 @@
+// expect-error: null dereference
+int* p = null;
+print(*p);

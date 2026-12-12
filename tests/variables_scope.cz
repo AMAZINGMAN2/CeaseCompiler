@@ -1,0 +1,12 @@
+// expect: 2
+// expect: 1
+// expect: 5
+int x = 1;
+{
+  int x = 2;
+  print(x);
+}
+print(x);
+int a = 1;
+a = a + 4;
+print(a);

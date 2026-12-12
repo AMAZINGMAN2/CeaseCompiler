@@ -1,0 +1,11 @@
+// expect: 25
+// expect: 42
+// expect: true
+int x = 10;
+int* p = &x;
+int** pp = &p;
+*p = 25;
+print(x);
+**pp = *p + 17;
+print(x);
+print(p == &x);

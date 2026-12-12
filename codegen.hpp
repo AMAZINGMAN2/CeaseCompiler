@@ -302,9 +302,19 @@ Value eval(const unExpr* node)
 //}
 Value eval(const binExpr& node)
 {
+  TokenType op = node.op.type;
+  if(op==TokenType::andAnd)
+  {
+    if(!std::get<bool>(eval(node.left))) return false;
+    return std::get<bool>(eval(node.right));
+  }
+  if(op==TokenType::orOr)
+  {
+    if(std::get<bool>(eval(node.left))) return true;
+    return std::get<bool>(eval(node.right));
+  }
   Value l = eval(node.left);
   Value r = eval(node.right);
-  TokenType op = node.op.type;
   if(op==TokenType::eqEq) return l==r;
   if(op==TokenType::notEq) return l!=r;
   return std::visit([&](auto a) -> Value{

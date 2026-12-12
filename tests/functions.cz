@@ -1,0 +1,26 @@
+// expect: 120
+// expect: 55
+// expect: 8
+// expect: 42
+// expect: 7
+// expect: 1
+// expect: 2
+int factorial(int n) { if (n <= 1) { return 1; } return n * factorial(n - 1); }
+int fib(int n) { if (n < 2) { return n; } return fib(n - 1) + fib(n - 2); }
+void hello() { print(42); }
+int g = 0;
+void setg(int v) { g = v; return; }
+void bump(int n) { n = n + 1; }
+void inc(int* p) { *p = *p + 1; }
+print(factorial(5));
+print(fib(10));
+print(twice(4));
+hello();
+setg(7);
+print(g);
+int a = 1;
+bump(a);
+print(a);
+inc(&a);
+print(a);
+int twice(int n) { return n * 2; }

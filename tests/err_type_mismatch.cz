@@ -1,0 +1,2 @@
+// expect-error: Type mismatch of 'a'
+int a = true;
