@@ -21,7 +21,6 @@ int* px = &a.x;
 print(a.x);        // 99
 print(10.0 / 4.0); // 2.500000
 exit(0);
-{
 int x = 10;
 int* p = &x;
 int* n = null;
@@ -131,4 +130,4 @@ exit(sum);
 
 }
 }
-}
+
