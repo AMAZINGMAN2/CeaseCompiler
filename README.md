@@ -1,7 +1,7 @@
 <p align="center">
   <img src="logo.png" alt="CeaseCompiler" width="333">
 </p>
-
+[![CI](https://github.com/AMAZINGMAN2/CeaseCompiler/actions/workflows/ci.yml/badge.svg)](https://github.com/AMAZINGMAN2/CeaseCompiler/actions/workflows/ci.yml)
 <div align="center">
   <h3>The statically typed, low-level compiler</h3>
 </div>
