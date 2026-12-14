@@ -76,7 +76,6 @@ print(fib(20)); // prints 6765
 An example error:
 ```
 main.cz:8:1: error: Undefined variable 'ax'
-
 ```
 
 simple and consise
