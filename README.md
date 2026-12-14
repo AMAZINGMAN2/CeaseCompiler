@@ -89,7 +89,7 @@ cease main.cz
 * [x] types instead of let
 * [x] pointers and adresses
 * [x] other functions like cast etc
-* [ ] use LLVM IR
+* [x] use LLVM IR
 
 
 ## AI USAGE POLICY
