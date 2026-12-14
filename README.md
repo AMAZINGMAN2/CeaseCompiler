@@ -1,10 +1,15 @@
-<p align="center">
+ <p align="center">
   <img src="logo.png" alt="CeaseCompiler" width="333">
 </p>
 [![CI](https://github.com/AMAZINGMAN2/CeaseCompiler/actions/workflows/ci.yml/badge.svg)](https://github.com/AMAZINGMAN2/CeaseCompiler/actions/workflows/ci.yml)
 <div align="center">
   <h3>The statically typed, low-level compiler</h3>
 </div>
+
+[![Build Status][actions-badge]][actions-url]
+
+[actions-badge]: https://github.com/AMAZINGMAN2/CeaseCompiler/actions/workflows/ci.yml/badge.svg
+[actions-url]: https://github.com/AMAZINGMAN2/CeaseCompiler/actions
 
 CeaseCompiler is a statically typed, compiled programming language written in C++, with a custom made lexer, parser, AST, semantic analysis, and LLVM-based code generation. It prioritises low-level integration along with simplicity over some safety features.
 
