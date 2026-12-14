@@ -1,4 +1,4 @@
-CXX      ?= clang++
+CXX      = clang++
 CXXFLAGS ?= -std=c++17 -Wall -Wextra
 SRC       = main.cpp
 HEADERS   = lexer.hpp parser.hpp typechecker.hpp llvmgen.hpp

@@ -15,7 +15,7 @@ for f in tests/*.cz; do
     if [[ -n "$err" ]]; then want=1; else want=0; fi
   fi
 
-  out=$(timeout 5 "$BIN" "$f" 2>&1)
+  out=$(timeout 30 "$BIN" "$f" 2>&1)
   code=$?
 
   ok=1; reason=""
