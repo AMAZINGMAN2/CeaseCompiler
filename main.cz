@@ -1,133 +1,14 @@
-class Point { int x; int y; }
-
-int sum(Point p) { return p.x + p.y; }
-void move(Point* p, int dx) { p->x = p->x + dx; }
-Point make(int a, int b) { Point r; r.x = a; r.y = b; return r; }
-
-Point a;
-a.x = 3;
-a.y = 4;
-Point b = a;
-move(&a, 10);
-print(a.x);        // 13
-print(b.x);        // 3
-print(sum(a));     // 17
-Point* q = &a;
-print(q->y);       // 4
-Point c = make(5, 6);
-print(c.y);        // 6
-int* px = &a.x;
-*px = 99;
-print(a.x);        // 99
-print(10.0 / 4.0); // 2.500000
-exit(0);
-int x = 10;
-int* p = &x;
-int* n = null;
-int** pp = null;
-print(cast(float, 7) + 1.5);
-//print(3/0); // returns division by zero error
-print(n == null);     // true
-print(null == n);     // true
-print(p == null);     // false
-print(p != null);     // true
-print(n != p);        // true pointer vs pointer still works
-
-n = &x;
-print(n == null);     // false
-n = null;
-print(n == null);     // true
-
-int* f(int* q) { return q; }
-print(f(null) == null);   // true  null as an argument
-print(f(p) == null);      // false
-
-int* g() { return null; } // null as a return value
-print(g() == null);       // true
-
-
-int factorial(int n)
+int fib(int a)
 {
-  if (n <= 1)
+  if (a ==0)
+  {
+    return 0;
+  }
+  if (a ==1)
   {
     return 1;
-  } 
-  return n * factorial(n - 1); 
-}
-{
-print(factorial(5));
-exit(0);
-
-float fl = cast(float, 7);
-int iv = cast(int, 3.9);
-char ch = cast(char, 65);
-print(fl);
-print(iv);
-print(ch);
-
-
-int v = 9;
-float fb = cast(float, v);
-print(fb);
-
-bool flag = false;
-int num = 9;
-int* m = &num;
-print(3);
-
-print(cast(int, 7.00));
-
-exit(0);
-
-
-{
-int x2 = 10;
-int* p2 = &x2;
-int** pp2 = &p2;
-
-*p2 = 25;
-**pp2 = *p2 + 17; // 25 + 17 = 42
-
-int y = 0;
-{
-    int* inner = &y;
-    *inner = 5;
+  }
+  return fib(a-1) + fib(a-2);
 }
 
-if (p2 == &x2) {
-    print(3.2);
-    exit(0);
-    //exit(**pp2 + y); // 42 + 5 = 47
-}
-
-
-
-//exit(x2)
-y = 4;
-{
-  bool bx = false; // false is 0, true is 1
-  exit(bx); // returns 0
-}
-int f2 = 7;
-if (f2 < 5) {
-  exit(1);
-} 
-else {
-  exit(f2);
-}
-int cnt = 0;
-while (cnt < 5) {
-  cnt = cnt + 1;
-}
-exit(cnt);
-int sum = 0; // a comment
-for(int k = 0; k <= 5; k = k + 1)
-{
-  sum = sum + k;
-}
-exit(sum);
-
-
-}
-}
-
+print(fib(20)); // prints 6765

@@ -8,7 +8,7 @@
 
 CeaseCompiler is a statically typed, compiled programming language written in C++, with a custom made lexer, parser, AST, semantic analysis, and LLVM-based code generation. It prioritises low-level integration along with simplicity over some safety features.
 
-This repo is still in the early stages and is only a few weeks in the making, so features are still rapidly being added.
+This programming language is made for performance
 
 ## Compiler Pipeline
 
@@ -32,7 +32,7 @@ Executable
 
 ### Performance
 
-This programming language is made for performance, and therefore garbage collectors are immediately disregarded.
+This programming language is made for performance, and therefore garbage collectors are immediately disregarded. And not for naive reasons.
 
 LLVM is unmatched in terms of optimisation and is the obvious choice that the vast majority of modern programming languages use.
 
@@ -52,13 +52,30 @@ This programming language is built from the start with error messages in mind.
 
 ## Example Code
 
-This code is what is currently implemented:
+An example of a Fibonacci function:
 
 ```cz
-let x = -(2 * 8 - 4) / 2 // let is a temporary keyword used until types are implemented in a few days hopefully
-let y = x + 2
-exit(y - 1)
+int fib(int a)
+{
+  if (a == 0){
+    return 0;
+  }
+  if (a == 1){
+    return 1;
+  }
+  return fib(a-1) + fib(a-2);
+}
+
+print(fib(20)); // prints 6765
 ```
+
+An example error:
+```
+main.cz:8:1: error: Undefined variable 'ax'
+
+```
+
+simple and consise
 
 ## Usage
 
@@ -86,7 +103,7 @@ cease main.cz
 * [x] reassign variables
 * [x] `<`, `>`, `==`, `!=`, `<=`, `>=`
 * [x] if/else/elseif/for/while
-* [x] types instead of let
+* [x] types and a typechecker
 * [x] pointers and adresses
 * [x] other functions like cast etc
 * [x] use LLVM IR
@@ -94,10 +111,6 @@ cease main.cz
 
 ## AI USAGE POLICY
 
-This repository uses minimal AI assistance.
-
 Absolutely **NO** code is AI generated.
 
-This README was run through AI for spellchecking, grammar and punctuation.
-
-NO AI was used in anything else.
+AI assistance is limited to proofreading this readme.
